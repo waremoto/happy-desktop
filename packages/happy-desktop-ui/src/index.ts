@@ -104,6 +104,7 @@ export {
     type ApprovalResolution,
 } from "./ApprovalCard";
 export {
+    APP_SHELL_SIDEBAR_DEFAULT_WIDTH,
     AppShell,
     APP_SHELL_PANEL_DEFAULT_WIDTH,
     APP_SHELL_SIDEBAR_SHORTCUT,

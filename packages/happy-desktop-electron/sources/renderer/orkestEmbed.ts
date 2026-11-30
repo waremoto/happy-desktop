@@ -13,7 +13,9 @@ import {
     type ConversationEntry,
     type HappyAgentConversationSnapshot,
     type HappyAgentModelSelection,
+    type HappyAgentPanelStore,
     type HappyAgentSessionId,
+    type HappyAgentSidebarVisibilityStore,
     type HappyAgentWorkspaceStore,
     type StatusBarPersistence,
     type WelcomePersistence,
@@ -114,6 +116,38 @@ export function orkestEmbedSidebarFollow(
     });
 }
 
+
+/** The narrowest frame with room for the side panel (280) beside a readable conversation (420). */
+export const ORKEST_EMBED_PANEL_ROOM_PX = 700;
+
+/**
+ * GhostShell's dock is one column. A side panel left open in the full tab would
+ * come back over the docked conversation and hide it, with any approval card in
+ * it, so the panel is told when the frame has no room beside the conversation.
+ */
+export function orkestEmbedPanelFollow(input: {
+    readonly win: Pick<Window, "addEventListener" | "removeEventListener" | "innerWidth">;
+    readonly sidebar: Pick<HappyAgentSidebarVisibilityStore, "get" | "subscribe">;
+    readonly sidebarDefaultWidth: number;
+    readonly workspace: {
+        get(): { readonly panel: Pick<HappyAgentPanelStore, "panelRoomUpdate"> } | undefined;
+        subscribe(listener: () => void): () => void;
+    };
+}): () => void {
+    const { win, sidebar, sidebarDefaultWidth, workspace } = input;
+    const follow = () => {
+        const { hidden, width } = sidebar.get();
+        const left = hidden ? 0 : (width ?? sidebarDefaultWidth);
+        workspace.get()?.panel.panelRoomUpdate(win.innerWidth - left >= ORKEST_EMBED_PANEL_ROOM_PX);
+    };
+    const stops = [sidebar.subscribe(follow), workspace.subscribe(follow)];
+    win.addEventListener("resize", follow);
+    follow();
+    return () => {
+        for (const stop of stops) stop();
+        win.removeEventListener("resize", follow);
+    };
+}
 
 /**
  * ORK-000016.4.1 — inside GhostShell the agent is Orkest: its name on replies,

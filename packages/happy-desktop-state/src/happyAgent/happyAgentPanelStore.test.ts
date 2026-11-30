@@ -122,3 +122,39 @@ it("closes the pane with its last tab and brings Files back", () => {
     store.filesClose();
     expect(store.get()).toMatchObject({ open: false, filesViewOpen: true });
 });
+
+it("holds a remembered open panel back while the frame has one column, and brings it back with room", () => {
+    const memory = new Map<HappyAgentGroupId, HappyAgentPanelMemory>();
+    panelCreate(memory).store.filesSelect();
+    expect(memory.get(GROUP_A)?.open).toBe(true);
+
+    const { store } = panelCreate(memory);
+    store.panelRoomUpdate(false);
+    expect(store.get().open).toBe(false);
+    // Held back is not closed: nothing the reader arranged is written over.
+    expect(memory.get(GROUP_A)?.open).toBe(true);
+    store.scopeApply(GROUP_B, AGENT);
+    store.scopeApply(GROUP_A, AGENT);
+    expect(store.get().open).toBe(false);
+    expect(memory.get(GROUP_A)?.open).toBe(true);
+    store.panelRoomUpdate(true);
+    expect(store.get().open).toBe(true);
+});
+
+it("shows a panel the reader opens in a one-column frame, until the next conversation", () => {
+    const memory = new Map<HappyAgentGroupId, HappyAgentPanelMemory>();
+    panelCreate(memory).store.filesSelect();
+    const { store } = panelCreate(memory);
+    store.panelRoomUpdate(false);
+
+    // The toggle opens what is held back rather than closing it unseen.
+    store.panelToggle();
+    expect(store.get().open).toBe(true);
+    store.panelToggle();
+    expect(store.get().open).toBe(false);
+
+    store.previewOpen("entry_1");
+    expect(store.get()).toMatchObject({ open: true, activeViewId: "preview" });
+    store.scopeApply(GROUP_A, "ses_b" as HappyAgentSessionId);
+    expect(store.get().open).toBe(false);
+});

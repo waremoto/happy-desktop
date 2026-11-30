@@ -80,6 +80,7 @@ import {
 import {
     CodeHighlightWorkers,
     LocalOnboardingScreen,
+    APP_SHELL_SIDEBAR_DEFAULT_WIDTH,
     SetupHandoff,
     SetupPage,
     ThemeScope,
@@ -138,6 +139,7 @@ import {
     orkestEmbedWorkItemFollow,
     orkestEmbedScrollCreate,
     orkestEmbedThemeCreate,
+    orkestEmbedPanelFollow,
     orkestEmbedSidebarFollow,
     orkestEmbedBrandApply,
     orkestEmbedStatusBarPersistence,
@@ -1799,6 +1801,23 @@ if (mediaPreviewBridge) {
               })
             : undefined;
         if (laneNotice) appDisposers.push(laneNotice.stop);
+        const orkestEmbedWorkspace = {
+            get: () => {
+                const directory = happyAgents.get();
+                const id = directory.activeHappyAgentId ?? LOCAL_HAPPY_AGENT_ID;
+                return directory.happyAgents.find((entry) => entry.id === id)?.session?.workspace;
+            },
+            subscribe: happyAgents.subscribe,
+        };
+        if (orkestEmbed)
+            appDisposers.push(
+                orkestEmbedPanelFollow({
+                    win: window,
+                    sidebar: sidebarVisibility,
+                    sidebarDefaultWidth: APP_SHELL_SIDEBAR_DEFAULT_WIDTH,
+                    workspace: orkestEmbedWorkspace,
+                }),
+            );
         if (orkestEmbed)
             appDisposers.push(
                 orkestEmbedChatFollow({
@@ -1807,15 +1826,7 @@ if (mediaPreviewBridge) {
                     compose: orkestEmbedComposeCreate(window),
                     lane: orkestEmbedLaneCreate(window),
                     laneNotice: laneNotice?.show,
-                    workspace: {
-                        get: () => {
-                            const directory = happyAgents.get();
-                            const id = directory.activeHappyAgentId ?? LOCAL_HAPPY_AGENT_ID;
-                            return directory.happyAgents.find((entry) => entry.id === id)?.session
-                                ?.workspace;
-                        },
-                        subscribe: happyAgents.subscribe,
-                    },
+                    workspace: orkestEmbedWorkspace,
                 }),
             );
         // GHO-207.3.1 — a ticket chat names its work item in a chip above the composer, not in a drafted message.

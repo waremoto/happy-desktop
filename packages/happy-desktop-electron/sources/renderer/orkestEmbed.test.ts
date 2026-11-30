@@ -32,6 +32,7 @@ import {
     orkestEmbedScrollTarget,
     orkestEmbedStatusBarPersistence,
     orkestEmbedThemeCreate,
+    orkestEmbedPanelFollow,
     orkestEmbedSidebarFollow,
     orkestEmbedWelcomePersistence,
 } from "./orkestEmbed";
@@ -818,5 +819,64 @@ describe("orkestEmbedLaneNoticePlace", () => {
         notice.show(null);
         expect(page.children).toEqual([page.composer]);
         notice.stop();
+    });
+});
+
+describe("orkestEmbedPanelFollow", () => {
+    function frame(width: number) {
+        const listeners: (() => void)[] = [];
+        return {
+            innerWidth: width,
+            addEventListener: (_type: string, listener: () => void) => void listeners.push(listener),
+            removeEventListener: vi.fn(),
+            resize(next: number) {
+                this.innerWidth = next;
+                for (const listener of listeners) listener();
+            },
+        };
+    }
+    function source<T>(value: T) {
+        const listeners = new Set<() => void>();
+        return {
+            get: () => value,
+            set(next: T) {
+                value = next;
+                for (const listener of listeners) listener();
+            },
+            subscribe(listener: () => void) {
+                listeners.add(listener);
+                return () => listeners.delete(listener);
+            },
+        };
+    }
+    const panelOf = () => ({ panel: { panelRoomUpdate: vi.fn() } });
+
+    it("has no room in the dock, and room in the full tab", () => {
+        const dock = panelOf();
+        orkestEmbedPanelFollow({ win: frame(420), sidebar: source({ hidden: true }), sidebarDefaultWidth: 288, workspace: source(dock) } as never);
+        expect(dock.panel.panelRoomUpdate).toHaveBeenLastCalledWith(false);
+        const tab = panelOf();
+        orkestEmbedPanelFollow({ win: frame(1280), sidebar: source({ hidden: false }), sidebarDefaultWidth: 288, workspace: source(tab) } as never);
+        expect(tab.panel.panelRoomUpdate).toHaveBeenLastCalledWith(true);
+    });
+
+    it("counts the sidebar and follows the frame, the sidebar and a new connection", () => {
+        const win = frame(900);
+        const sidebar = source<{ hidden: boolean; width?: number }>({ hidden: false });
+        const first = panelOf();
+        const workspace = source(first);
+        const stop = orkestEmbedPanelFollow({ win, sidebar, sidebarDefaultWidth: 288, workspace } as never);
+        expect(first.panel.panelRoomUpdate).toHaveBeenLastCalledWith(false);
+        sidebar.set({ hidden: true });
+        expect(first.panel.panelRoomUpdate).toHaveBeenLastCalledWith(true);
+        sidebar.set({ hidden: false, width: 200 });
+        expect(first.panel.panelRoomUpdate).toHaveBeenLastCalledWith(true);
+        win.resize(890);
+        expect(first.panel.panelRoomUpdate).toHaveBeenLastCalledWith(false);
+        const second = panelOf();
+        workspace.set(second);
+        expect(second.panel.panelRoomUpdate).toHaveBeenLastCalledWith(false);
+        stop();
+        expect(win.removeEventListener).toHaveBeenCalledWith("resize", expect.any(Function));
     });
 });
