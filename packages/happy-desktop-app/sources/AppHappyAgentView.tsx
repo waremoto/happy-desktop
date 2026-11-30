@@ -8958,7 +8958,8 @@ function HappyAgentWorkspaceSurface(props: HappyAgentWorkspaceSurfaceProps) {
                         of the machine being out of touch, and this screen has
                         nothing to add to it: what it offers already goes quiet
                         on `availability`, below. */}
-                    {props.happyOpening || props.orkestTaskMissing ? null : refusedCreate ? (
+                    {props.happyOpening ||
+                    (props.orkestTaskMissing && !refusedCreate) ? null : refusedCreate ? (
                         // This address was a workspace being made until Happy Agent
                         // refused it. Saying "no project open" here would leave
                         // the reader to work out for themselves that the row they
