@@ -3542,6 +3542,14 @@ export function AppHappyAgentView(props: AppHappyAgentViewProps) {
         selectedHappyAgent?.status,
         taskList,
     );
+    // Both places must agree: the frame's notice and the empty pane under it.
+    const taskHandoffNotice =
+        props.orkestChatReference === true &&
+        props.platform === "web" &&
+        taskHandoff.status !== "none" &&
+        taskHandoff.status !== "found"
+            ? taskHandoff.status
+            : undefined;
     const taskHandoffLocation = taskHandoff.status === "found" ? taskHandoff.location : undefined;
     const taskHandoffOpened = useRef<string | undefined>(undefined);
     useLayoutEffect(() => {
@@ -5225,6 +5233,7 @@ export function AppHappyAgentView(props: AppHappyAgentViewProps) {
                     (onboarding.status === "waiting" || onboarding.status === "running")
                         ? { happyOpening: true }
                         : {})}
+                    {...(taskHandoffNotice ? { orkestTaskMissing: true } : {})}
                     {...(referenceSurfaces ? { referenceSurfaces } : {})}
                     {...(sidebarProposal ? { sidebarProposal } : {})}
                     chatActions={chatActions}
@@ -5325,9 +5334,9 @@ export function AppHappyAgentView(props: AppHappyAgentViewProps) {
                 {...(props.orkestDossierUrl === undefined
                     ? {}
                     : { dossierUrl: props.orkestDossierUrl })}
-                {...(taskHandoff.status === "none" || taskHandoff.status === "found"
+                {...(taskHandoffNotice === undefined
                     ? {}
-                    : { taskHandoffStatus: taskHandoff.status })}
+                    : { taskHandoffStatus: taskHandoffNotice })}
                 enabled={props.orkestChatReference === true && props.platform === "web"}
             >
                 <AppShell
@@ -7131,6 +7140,11 @@ interface HappyAgentWorkspaceSurfaceProps {
      * rather than saying no project is open.
      */
     happyOpening?: boolean;
+    /**
+     * Orkest asked for one task and its notice above already says why that task
+     * is not shown, so the empty pane says nothing and offers no project.
+     */
+    orkestTaskMissing?: boolean;
     /** The Surfaces the transcript's references can name, and where one opens. */
     referenceSurfaces?: MessageReferenceSurfaces;
     /** Draws a sidebar proposal in Prioritizing's chat; absent without Spaces. */
@@ -8944,7 +8958,7 @@ function HappyAgentWorkspaceSurface(props: HappyAgentWorkspaceSurfaceProps) {
                         of the machine being out of touch, and this screen has
                         nothing to add to it: what it offers already goes quiet
                         on `availability`, below. */}
-                    {props.happyOpening ? null : refusedCreate ? (
+                    {props.happyOpening || props.orkestTaskMissing ? null : refusedCreate ? (
                         // This address was a workspace being made until Happy Agent
                         // refused it. Saying "no project open" here would leave
                         // the reader to work out for themselves that the row they

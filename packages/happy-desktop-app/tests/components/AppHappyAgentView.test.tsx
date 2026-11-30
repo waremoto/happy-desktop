@@ -418,8 +418,13 @@ it("keeps an initial task pending until found and suppresses its stale banner af
     expect(opened).toHaveLength(0);
     expect(initialTaskHandoff.pendingTaskId).toBe(task.id);
     expect(waiting.container.textContent).toContain(
-        "That task is not in this Happy Agent’s task list.",
+        "This run’s chat is not on the connected Happy agent.",
     );
+    // That is the only message: the empty screen under it offers no project.
+    expect(waiting.container.textContent).not.toContain("No project open");
+    expect(
+        waiting.container.querySelector('[data-happy-desktop-ui="empty-state"] button'),
+    ).toBeNull();
     waiting.unmount();
 
     const rendered = view(options);
@@ -430,6 +435,11 @@ it("keeps an initial task pending until found and suppresses its stale banner af
     const remounted = view({ ...options, happyAgentId: "other", tasks: [] });
     expect(opened).toHaveLength(1);
     expect(remounted.container.querySelector('[data-testid="orkest-task-handoff"]')).toBeNull();
+    remounted.unmount();
+
+    // With no task asked for, the empty screen is unchanged.
+    const plain = view({ happyAgentId: "local", platform: "web", orkestChatReference: true });
+    expect(plain.container.textContent).toContain("No project open");
 });
 
 /* Command-W follows the keyboard: a tab of the right pane while focus is in

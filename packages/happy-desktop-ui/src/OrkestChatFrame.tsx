@@ -109,7 +109,7 @@ export function OrkestChatFrame(props: OrkestChatFrameProps) {
               : props.taskHandoffStatus === "unavailable"
                 ? "The selected Happy Agent or its task list is unavailable."
                 : props.taskHandoffStatus === "notFound"
-                  ? "That task is not in this Happy Agent’s task list."
+                  ? "This run’s chat is not on the connected Happy agent."
                   : undefined;
     if (embedded)
         return (
