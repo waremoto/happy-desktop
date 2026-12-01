@@ -670,6 +670,21 @@ describe("orkestEmbedLaneDecide", () => {
         expect(orkestEmbedLaneDecide({ lane: "claude", modelId: "claude-sonnet-5-5" }, laneMenus)).toEqual({ error: null });
     });
 
+    it("finds the pinned model under the harness's own name, and only that family's plain model", () => {
+        const menus = {
+            currentProviderId: "claude",
+            modelOptions: ["default", "opus[1m]", "sonnet[1m]", "sonnet", "claude-haiku-5-5"].map((model) => ({
+                providerId: "claude_gw",
+                modelId: `claude-code/${model}`,
+            })),
+        };
+        const pick = (modelId: string) => orkestEmbedLaneDecide({ lane: "claude_gw", modelId }, menus);
+        expect(pick("claude-sonnet-5-5").selection?.modelId).toBe("claude-code/sonnet");
+        expect(pick("claude-haiku-5-5").selection?.modelId).toBe("claude-code/claude-haiku-5-5");
+        expect(pick("claude-opus-5-5").selection).toBeUndefined();
+        expect(pick("codex-sub-sol").error).toContain("does not offer");
+    });
+
     it("never falls back: a lane not offered, switched off, without its model or without menus is an error", () => {
         const refused = [
             orkestEmbedLaneDecide({ lane: "codex_gw" }, laneMenus),

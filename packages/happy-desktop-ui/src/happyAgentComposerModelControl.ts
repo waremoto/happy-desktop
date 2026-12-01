@@ -67,7 +67,74 @@ function accountNoticeOf(
 }
 
 /**
+ * Orkest's lanes: providers that run a service on another bill, and the models each one serves, first choice first. A
+ * lane's model is named exactly or as the harness's own alias for it (`claude-code/sonnet`).
+ */
+const LANE_MODELS: Readonly<Record<string, readonly string[]>> = {
+    claude_gw: ["claude-sonnet-5-5", "sonnet"],
+    claude_api: ["claude-sonnet-5-5", "sonnet"],
+    claude_cheap: ["claude-haiku-5-5", "haiku"],
+    codex_gw: ["codex-sub-sol"],
+};
+
+/** The model a lane runs on, among the ones its provider offers. */
+function laneOptionOf(
+    providerId: string,
+    options: readonly HappyAgentModelOption[],
+): HappyAgentModelOption | undefined {
+    for (const wanted of LANE_MODELS[providerId] ?? []) {
+        const found = options.find(
+            (option) =>
+                option.providerId === providerId && option.modelId.split("/").at(-1) === wanted,
+        );
+        if (found !== undefined) return found;
+    }
+    return undefined;
+}
+
+/**
+ * The lanes listed as models of their own, by provider: one row each, under the lane's name, beside the ordinary
+ * account of the same service. Where a lane is the only account, or serves none of its models, it stays an ordinary
+ * account. A conversation on another model of its lane keeps that model, named after the lane.
+ */
+function lanesOf(menus: HappyAgentMenusSnapshot): ReadonlyMap<string, HappyAgentModelOption> {
+    const lanes = new Map<string, HappyAgentModelOption>();
+    for (const option of menus.modelOptions) {
+        const lane = option.providerId;
+        if (lanes.has(lane) || LANE_MODELS[lane] === undefined) continue;
+        if (
+            !menus.modelOptions.some(
+                (other) =>
+                    other.providerType === option.providerType &&
+                    LANE_MODELS[other.providerId] === undefined,
+            )
+        )
+            continue;
+        const pinned = laneOptionOf(lane, menus.modelOptions);
+        if (pinned === undefined) continue;
+        const name = option.providerName ?? lane;
+        const other =
+            lane === menus.currentProviderId && menus.currentModelId !== pinned.modelId
+                ? menus.modelOptions.find(
+                      (candidate) =>
+                          candidate.providerId === lane &&
+                          candidate.modelId === menus.currentModelId,
+                  )
+                : undefined;
+        lanes.set(
+            lane,
+            other === undefined
+                ? { ...pinned, name }
+                : { ...other, name: `${name} · ${other.name}` },
+        );
+    }
+    return lanes;
+}
+
+/**
  * Maps a session menu snapshot into props for the shared composer model pill.
+ *
+ * A lane (see `lanesOf`) is one row under its own name, after the services.
  *
  * Providers sharing a configured type are accounts of one service, listed in
  * catalog order. The service holding the current model opens on that model's
@@ -91,7 +158,9 @@ export function happyAgentComposerModelControlProps(
     },
 ): ComposerModelControlProps {
     const services: (ComposerModelService & { accounts: ComposerModelAccount[] })[] = [];
+    const lanes = lanesOf(menus);
     for (const option of menus.modelOptions) {
+        if (lanes.has(option.providerId)) continue;
         let service = services.find((candidate) => candidate.id === option.providerType);
         if (service === undefined) {
             service = {
@@ -122,6 +191,16 @@ export function happyAgentComposerModelControlProps(
         if (option.providerId === menus.currentProviderId) service.account = option.providerId;
         account.models = [...account.models, choiceOf(option)];
     }
+    for (const [lane, option] of lanes)
+        services.push({
+            id: lane,
+            label: option.providerName ?? lane,
+            account: lane,
+            accounts: [
+                { id: lane, label: option.providerName ?? lane, models: [choiceOf(option)] },
+            ],
+            lane: true,
+        });
     const listed = menus.modelOptions.some(
         (option) =>
             option.providerId === menus.currentProviderId &&
@@ -137,7 +216,9 @@ export function happyAgentComposerModelControlProps(
         ...(accountNotice === undefined ? {} : { accountNotice }),
         ...(ask === undefined ? {} : { onAccountsManage: () => ask({ kind: "accountsManage" }) }),
         selection: {
-            service: current?.providerType ?? menus.currentProviderId,
+            service: lanes.has(menus.currentProviderId)
+                ? menus.currentProviderId
+                : (current?.providerType ?? menus.currentProviderId),
             account: menus.currentProviderId,
             model: menus.currentModelId,
             effort: menus.currentEffort ?? current?.defaultEffort,

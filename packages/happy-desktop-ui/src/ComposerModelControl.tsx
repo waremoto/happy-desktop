@@ -95,6 +95,8 @@ export type ComposerModelService = {
     /** The account whose models the service lists until another is picked. */
     account: string;
     accounts: readonly ComposerModelAccount[];
+    /** One billed lane, listed as a single row under its own name: no header and no account list. */
+    lane?: boolean;
 };
 export type ComposerModelSelection = {
     service: string;
@@ -1444,7 +1446,8 @@ export function ComposerModelControl(props: ComposerModelControlProps) {
                                         const accountsOpen = accounts === service.id;
                                         return (
                                             <Fragment key={service.id}>
-                                                {index > 0 ? (
+                                                {index > 0 &&
+                                                !(service.lane && sections[index - 1]?.service.lane) ? (
                                                     <div
                                                         className="happy-composer-model-control__separator"
                                                         role="separator"
@@ -1456,7 +1459,7 @@ export function ComposerModelControl(props: ComposerModelControlProps) {
                                                     data-happy-desktop-ui="composer-model-control-service"
                                                     role="group"
                                                 >
-                                                    <div
+                                                    {service.lane ? null : <div
                                                         className="happy-composer-model-control__service-header"
                                                         data-service-header={service.id}
                                                         onWheel={(event) => {
@@ -1526,7 +1529,7 @@ export function ComposerModelControl(props: ComposerModelControlProps) {
                                                                 </span>
                                                             )}
                                                         </button>
-                                                    </div>
+                                                    </div>}
                                                     {rows.map(renderRow)}
                                                 </div>
                                             </Fragment>

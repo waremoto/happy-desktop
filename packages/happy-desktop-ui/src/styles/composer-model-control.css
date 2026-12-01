@@ -75,7 +75,14 @@
     white-space: nowrap;
 }
 
+.happy-composer-model-control__summary > :first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .happy-composer-model-control__effort {
+    flex: none;
     color: var(--text-secondary);
 }
 
@@ -134,7 +141,7 @@
     margin: 0;
     padding: 0 10px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 7px;
     background: transparent;
     color: var(--text);
     font-family: inherit;
@@ -183,7 +190,7 @@
  * name the start of its account. */
 .happy-composer-model-control__models {
     min-width: 216px;
-    max-width: 256px;
+    max-width: 312px;
     padding: 6px 0;
     /* The measured cap comes from the control itself; this is the fallback for a
      * list rendered before it can be measured. */
@@ -277,7 +284,7 @@
     position: absolute;
     inset: 2px 0;
     z-index: -1;
-    border-radius: 8px;
+    border-radius: 7px;
     content: "";
     pointer-events: none;
 }
@@ -499,7 +506,7 @@
 
 .happy-composer-model-control__account-label::before {
     inset: 2px 0;
-    border-radius: 8px;
+    border-radius: 7px;
 }
 
 /* A header sits above the rows after it, so a usage label it opens downward is

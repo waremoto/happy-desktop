@@ -685,6 +685,22 @@ export interface OrkestEmbedLaneMenus {
 }
 
 /**
+ * A lane's pinned model under the harness's own name for it: `claude-sonnet-5-5` is offered as `claude-code/sonnet`.
+ * Only the same family's plain model, never its long-context one or another family.
+ */
+function laneAlias<Option extends { readonly modelId: string }>(
+    modelId: string,
+    options: readonly Option[],
+): Option | undefined {
+    const name = (option: Option) => option.modelId.split("/").at(-1);
+    const family = /^claude-(haiku|sonnet|opus)-5-5$/.exec(modelId)?.[1];
+    return (
+        options.find((option) => name(option) === modelId) ??
+        (family === undefined ? undefined : options.find((option) => option.modelId === `claude-code/${family}`))
+    );
+}
+
+/**
  * What a lane does to the open conversation: the selection to switch to (none when it already runs there), or the
  * error a person sees. A lane the conversation's menus do not offer, or offer only switched off, changes nothing:
  * it never falls back to another provider.
@@ -699,7 +715,10 @@ export function orkestEmbedLaneDecide(
     if (offered.length === 0) return { error: `Lane "${request.lane}" is not offered in this chat. ${nothing}` };
     const enabled = offered.filter((option) => !option.disabled);
     if (enabled.length === 0) return { error: `Lane "${request.lane}" is switched off in this chat. ${nothing}` };
-    const pick = request.modelId === undefined ? enabled[0] : enabled.find((option) => option.modelId === request.modelId);
+    const pick =
+        request.modelId === undefined
+            ? enabled[0]
+            : (enabled.find((option) => option.modelId === request.modelId) ?? laneAlias(request.modelId, enabled));
     if (!pick) return { error: `Lane "${request.lane}" does not offer ${request.modelId}. ${nothing}` };
     if (menus.currentProviderId === pick.providerId && menus.currentModelId === pick.modelId) return { error: null };
     return { selection: { providerId: pick.providerId, modelId: pick.modelId }, error: null };
