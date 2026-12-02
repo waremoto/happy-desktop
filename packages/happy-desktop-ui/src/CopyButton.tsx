@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties } from "react";
+import { copyText } from "./clipboard";
 import { Icon } from "./Icon";
 
 export interface CopyButtonProps {
@@ -38,11 +39,16 @@ const COPIED_MS = 1_600;
  */
 export function CopyButton(props: CopyButtonProps) {
     const [copied, setCopied] = useState(false);
+    const [failed, setFailed] = useState(false);
     const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const copy = async () => {
         try {
             const text = typeof props.text === "function" ? await props.text() : props.text;
-            await navigator.clipboard.writeText(text);
+            if (!(await copyText(text))) {
+                setFailed(true);
+                return;
+            }
+            setFailed(false);
             setCopied(true);
             props.onCopy?.();
             if (copiedTimer.current !== undefined) clearTimeout(copiedTimer.current);
@@ -56,7 +62,8 @@ export function CopyButton(props: CopyButtonProps) {
     };
     return (
         <button
-            aria-label={copied ? "Copied" : props.label}
+            aria-label={copied ? "Copied" : failed ? "Could not copy" : props.label}
+            data-copy-failed={failed ? "" : undefined}
             className={["happy-copy-button", props.className].filter(Boolean).join(" ")}
             data-captioned={props.caption === undefined ? undefined : ""}
             data-copied={copied ? "" : undefined}

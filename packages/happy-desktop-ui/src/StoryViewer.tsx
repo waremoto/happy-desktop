@@ -6,6 +6,7 @@ import {
     type ReactNode,
     type WheelEvent as ReactWheelEvent,
 } from "react";
+import { copyText } from "./clipboard";
 import { Icon } from "./Icon";
 import { Ionicon } from "./vectorIcons/VectorIcon";
 import { ModalOverlay } from "./ModalOverlay";
@@ -717,9 +718,7 @@ export function StoryViewer(props: StoryViewerProps) {
                                                     className="happy-story-viewer__sheet-button"
                                                     onClick={() => {
                                                         setSheet(undefined);
-                                                        void navigator.clipboard
-                                                            ?.writeText(sheet.overlay.url)
-                                                            .catch(() => undefined);
+                                                        void copyText(sheet.overlay.url);
                                                     }}
                                                     type="button"
                                                 >

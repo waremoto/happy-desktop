@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { copyText } from "./clipboard";
 import { partitionComponentProps } from "./componentProps";
 import { Icon } from "./Icon";
 import { Tooltip } from "./Tooltip";
@@ -58,6 +59,7 @@ export function TurnSummary(props: TurnSummaryProps) {
         "accessory",
     ]);
     const [copied, setCopied] = useState(false);
+    const [failed, setFailed] = useState(false);
     const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const reason = local.reason ?? (local.status === "steered" ? "steering" : undefined);
     const [verb, joiner] =
@@ -78,7 +80,11 @@ export function TurnSummary(props: TurnSummaryProps) {
     const copy = async () => {
         try {
             if (local.copyText === undefined) return;
-            await navigator.clipboard.writeText(local.copyText);
+            if (!(await copyText(local.copyText))) {
+                setFailed(true);
+                return;
+            }
+            setFailed(false);
             setCopied(true);
             if (copiedTimer.current !== undefined) clearTimeout(copiedTimer.current);
             copiedTimer.current = setTimeout(() => {
@@ -99,7 +105,8 @@ export function TurnSummary(props: TurnSummaryProps) {
         >
             {local.status === "complete" && local.copyText !== undefined ? (
                 <button
-                    aria-label={copied ? "Final message copied" : "Copy final message"}
+                    aria-label={copied ? "Final message copied" : failed ? "Could not copy. Select the text instead" : "Copy final message"}
+                    data-copy-failed={failed ? "" : undefined}
                     className="happy-turn-summary__copy"
                     data-copied={copied ? "" : undefined}
                     data-happy-desktop-ui="turn-summary-copy"
